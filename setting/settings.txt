@@ -1,0 +1,4 @@
+# Caro Chess Settings
+language=English
+music_enabled=1
+music_volume=26

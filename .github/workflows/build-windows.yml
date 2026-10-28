@@ -1,0 +1,45 @@
+name: Build Windows CaroGame
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, master]
+
+jobs:
+  windows-portable:
+    runs-on: windows-2025
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install static SFML 3 with vcpkg
+        shell: pwsh
+        run: |
+          & "$env:VCPKG_INSTALLATION_ROOT/vcpkg.exe" install 'sfml[graphics,audio]:x64-windows-static'
+
+      - name: Configure (Visual Studio 2022, x64)
+        shell: pwsh
+        run: |
+          cmake -S . -B build-windows -G "Visual Studio 17 2022" -A x64 `
+            "-DCMAKE_TOOLCHAIN_FILE=$env:VCPKG_INSTALLATION_ROOT/scripts/buildsystems/vcpkg.cmake" `
+            -DVCPKG_TARGET_TRIPLET=x64-windows-static `
+            -DCARO_PORTABLE_WINDOWS=ON
+
+      - name: Build release executable
+        run: cmake --build build-windows --config Release --parallel
+
+      - name: Package portable ZIP
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path release/CaroGame | Out-Null
+          Copy-Item build-windows/Release/caro_game.exe release/CaroGame/
+          foreach ($folder in @('assets', 'setting', 'save_game')) {
+            if (Test-Path $folder) { Copy-Item -Recurse $folder release/CaroGame/ }
+          }
+          Compress-Archive -Path release/CaroGame -DestinationPath release/CaroGame-Windows.zip -Force
+
+      - name: Upload download artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: CaroGame-Windows
+          path: release/CaroGame-Windows.zip
