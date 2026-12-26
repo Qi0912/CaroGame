@@ -32,10 +32,9 @@ https://github.com/user-attachments/assets/acaf795b-1e20-4ccd-92ec-e0dd744d7802
 Sử dụng vcpkg để cài đặt SFML:
 
 ```powershell
-git clone https://github.com/microsoft/vcpkg.git
-cd vcpkg
-.\bootstrap-vcpkg.bat
-.\vcpkg.exe install sfml:x64-windows-static
+git clone https://github.com/microsoft/vcpkg.git C:\vcpkg
+C:\vcpkg\bootstrap-vcpkg.bat
+C:\vcpkg\vcpkg.exe install sfml:x64-windows-static
 ```
 
 **Bước 3: Tải mã nguồn dự án**
@@ -47,16 +46,10 @@ cd CaroGame
 
 **Bước 4: Cấu hình và biên dịch**
 
-Thiết lập đường dẫn đến thư mục vcpkg:
-
-```powershell
-$env:VCPKG_ROOT = "C:\path\to\vcpkg"
-```
-
 Cấu hình dự án:
 
 ```powershell
-cmake -B build -S . -G "Visual Studio 17 2022" -A x64 "-DCMAKE_TOOLCHAIN_FILE=$env:VCPKG_ROOT/scripts/buildsystems/vcpkg.cmake" -DVCPKG_TARGET_TRIPLET=x64-windows-static -DCARO_PORTABLE_WINDOWS=ON
+cmake -B build -S . -G "Visual Studio 17 2022" -A x64 -DCMAKE_TOOLCHAIN_FILE=C:/vcpkg/scripts/buildsystems/vcpkg.cmake -DVCPKG_TARGET_TRIPLET=x64-windows-static -DCARO_PORTABLE_WINDOWS=ON
 ```
 
 Biên dịch chương trình:
@@ -68,7 +61,7 @@ cmake --build build --config Release
 Sau khi biên dịch thành công, chương trình được tạo tại:
 
 ```text
-build/Release/caro_game.exe
+.\build\Release\caro_game.exe
 ```
 
 ### 2. Trên Linux
@@ -110,9 +103,9 @@ cmake --build build --config Release
 ./build/caro_game
 ```
 
-## Tài liệu đồ án
+## Tác giả
 
-Báo cáo đồ án trình bày chi tiết quá trình phân tích, thiết kế và xây dựng chương trình, bao gồm cơ sở lý thuyết, các giải thuật trí tuệ nhân tạo, kỹ thuật tối ưu và kết quả thực nghiệm.
+**Giảng viên hướng dẫn**: TS.Phạm Minh Tuấn
 
-**[Xem báo cáo đồ án tại đây](REPORT_LINK)**
+**Sinh viên thực hiện**: Đinh Văn Quốc Đạt - 25T_DT1; Trần Văn Quý - 25T_KHDL
 
