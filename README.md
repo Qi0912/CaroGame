@@ -21,6 +21,13 @@ https://github.com/user-attachments/assets/acaf795b-1e20-4ccd-92ec-e0dd744d7802
 
 ### 1. Trên Windows
 
+Chương trình đã được biên dịch và đóng gói sẵn dưới dạng phiên bản Portable. Người dùng không cần cài đặt thêm trình biên dịch, CMake hay thư viện SFML.
+
+1. Truy cập mục Releases.
+2. Tải xuống tệp CaroGame-Windows.zip trong phiên bản mới nhất.
+3. Giải nén tệp vừa tải xuống.
+4. Chạy caro_game.exe để bắt đầu trò chơi.
+
 **Bước 1: Cài đặt công cụ cần thiết**
 
 - [Visual Studio 2022](https://visualstudio.microsoft.com/) (chọn gói Desktop development with C++).
