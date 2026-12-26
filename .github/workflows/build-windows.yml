@@ -39,7 +39,7 @@ jobs:
           Compress-Archive -Path release/CaroGame -DestinationPath release/CaroGame-Windows.zip -Force
 
       - name: Upload download artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v5
         with:
           name: CaroGame-Windows
           path: release/CaroGame-Windows.zip
