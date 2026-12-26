@@ -28,49 +28,6 @@ Chương trình đã được biên dịch và đóng gói sẵn dưới dạng 
 3. Giải nén tệp vừa tải xuống.
 4. Chạy caro_game.exe để bắt đầu trò chơi.
 
-**Bước 1: Cài đặt công cụ cần thiết**
-
-- [Visual Studio 2022](https://visualstudio.microsoft.com/) (chọn gói Desktop development with C++).
-- [CMake](https://cmake.org/download/).
-- [Git](https://git-scm.com/).
-
-**Bước 2: Cài đặt thư viện SFML 3**
-
-Sử dụng vcpkg để cài đặt SFML:
-
-```powershell
-git clone https://github.com/microsoft/vcpkg.git C:\vcpkg
-C:\vcpkg\bootstrap-vcpkg.bat
-C:\vcpkg\vcpkg.exe install sfml:x64-windows-static
-```
-
-**Bước 3: Tải mã nguồn dự án**
-
-```powershell
-git clone https://github.com/Qi0912/PBL2_CaroGame
-cd CaroGame
-```
-
-**Bước 4: Cấu hình và biên dịch**
-
-Cấu hình dự án:
-
-```powershell
-cmake -B build -S . -G "Visual Studio 17 2022" -A x64 -DCMAKE_TOOLCHAIN_FILE=C:/vcpkg/scripts/buildsystems/vcpkg.cmake -DVCPKG_TARGET_TRIPLET=x64-windows-static -DCARO_PORTABLE_WINDOWS=ON
-```
-
-Biên dịch chương trình:
-
-```powershell
-cmake --build build --config Release
-```
-
-Sau khi biên dịch thành công, chương trình được tạo tại:
-
-```text
-.\build\Release\caro_game.exe
-```
-
 ### 2. Trên Linux
 
 **Bước 1: Cài đặt công cụ cần thiết**
