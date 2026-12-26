@@ -1,59 +1,71 @@
 #include "Heuristic.h"
 #include "CaroBoard.h"
 
+#include <algorithm>
+
 int Heuristic::EvaluateLine(const CaroBoard &board, int row, int col,
                             int mode) {
-  int countLine = 0, isBlock = 0;
-  char player = board.getCell(row, col);
-  char competitor = (player == 'X') ? 'O' : 'X';
-  int sz = board.getSize();
+  if (row < 0 || row >= board.getSize() || col < 0 || col >= board.getSize())
+    return 0;
 
-  if (mode == 1) {
-    if (col - 1 < 0 || board.getCell(row, col - 1) == competitor)
-      isBlock++;
-    while (col < sz && board.getCell(row, col) == player) {
-      countLine++;
-      col++;
-    }
-    if (col >= sz || board.getCell(row, col) == competitor)
-      isBlock++;
-  } else if (mode == 2) {
-    if (row - 1 < 0 || board.getCell(row - 1, col) == competitor)
-      isBlock++;
-    while (row < sz && board.getCell(row, col) == player) {
-      countLine++;
-      row++;
-    }
-    if (row >= sz || board.getCell(row, col) == competitor)
-      isBlock++;
-  } else if (mode == 3) {
-    if (col - 1 < 0 || row - 1 < 0 ||
-        board.getCell(row - 1, col - 1) == competitor)
-      isBlock++;
-    while (row < sz && col < sz && board.getCell(row, col) == player) {
-      countLine++;
-      col++;
-      row++;
-    }
-    if (col >= sz || row >= sz || board.getCell(row, col) == competitor)
-      isBlock++;
-  } else if (mode == 4) {
-    if (col + 1 >= sz || row - 1 < 0 ||
-        board.getCell(row - 1, col + 1) == competitor)
-      isBlock++;
-    while (row < sz && col >= 0 && board.getCell(row, col) == player) {
-      countLine++;
-      col--;
-      row++;
-    }
-    if (col < 0 || row >= sz || board.getCell(row, col) == competitor)
-      isBlock++;
+  char player = board.getCell(row, col);
+  if (player != 'X' && player != 'O')
+    return 0;
+
+  int dr = 0;
+  int dc = 0;
+
+  switch (mode) {
+  case 1:
+    dc = 1;
+    break;
+  case 2:
+    dr = 1;
+    break;
+  case 3:
+    dr = 1;
+    dc = 1;
+    break;
+  case 4:
+    dr = 1;
+    dc = -1;
+    break;
+  default:
+    return 0;
   }
 
-  if (isBlock == 2 && countLine < 5)
-    return 0;
+  const int size = board.getSize();
+  int countLine = 1;
+  int isBlock = 0;
+
+  int r = row - dr;
+  int c = col - dc;
+  while (r >= 0 && r < size && c >= 0 && c < size &&
+         board.getCell(r, c) == player) {
+    ++countLine;
+    r -= dr;
+    c -= dc;
+  }
+  if (r < 0 || r >= size || c < 0 || c >= size ||
+      board.getCell(r, c) != ' ')
+    ++isBlock;
+
+  r = row + dr;
+  c = col + dc;
+  while (r >= 0 && r < size && c >= 0 && c < size &&
+         board.getCell(r, c) == player) {
+    ++countLine;
+    r += dr;
+    c += dc;
+  }
+  if (r < 0 || r >= size || c < 0 || c >= size ||
+      board.getCell(r, c) != ' ')
+    ++isBlock;
+
   if (countLine >= 5)
     return WIN_SCORE;
+  if (isBlock == 2)
+    return 0;
   if (countLine == 4 && isBlock == 0)
     return OPEN_FOUR_SCORE;
   if (countLine == 4 && isBlock == 1)
@@ -70,45 +82,60 @@ int Heuristic::EvaluateLine(const CaroBoard &board, int row, int col,
 }
 
 int Heuristic::Evaluate(const CaroBoard &board) {
-  int totalScore = 0;
-  int sz = board.getSize();
+  const int size = board.getSize();
+  const int directions[4][2] = {{0, 1}, {1, 0}, {1, 1}, {1, -1}};
+  long long totalScore = 0;
 
-  for (int i = 0; i < sz; i++) {
-    for (int j = 0; j < sz; j++) {
-      char piece = board.getCell(i, j);
-      if (piece == ' ')
+  for (int row = 0; row < size; ++row) {
+    for (int col = 0; col < size; ++col) {
+      const char piece = board.getCell(row, col);
+      if (piece != 'X' && piece != 'O')
         continue;
 
-      int cellScore = 0;
-      cellScore += EvaluateLine(board, i, j, 1);
-      cellScore += EvaluateLine(board, i, j, 2);
-      cellScore += EvaluateLine(board, i, j, 3);
-      cellScore += EvaluateLine(board, i, j, 4);
+      for (int mode = 1; mode <= 4; ++mode) {
+        const int dr = directions[mode - 1][0];
+        const int dc = directions[mode - 1][1];
+        const int previousRow = row - dr;
+        const int previousCol = col - dc;
 
-      if (piece == 'O')
-        totalScore += cellScore;
-      else if (piece == 'X')
-        totalScore -= (int)(cellScore * 1.5);
+        if (previousRow >= 0 && previousRow < size && previousCol >= 0 &&
+            previousCol < size &&
+            board.getCell(previousRow, previousCol) == piece)
+          continue;
+
+        const int lineScore = EvaluateLine(board, row, col, mode);
+        if (piece == 'O')
+          totalScore += lineScore;
+        else
+          totalScore -= static_cast<int>(lineScore * 1.5);
+      }
     }
   }
 
-  return totalScore;
+  const long long scoreLimit = static_cast<long long>(WIN_SCORE) - 1;
+  totalScore = std::max(-scoreLimit, std::min(scoreLimit, totalScore));
+  return static_cast<int>(totalScore);
 }
 
 int Heuristic::EvaluateCell(CaroBoard &board, int row, int col) {
-  int score = 0;
+  if (row < 0 || row >= board.getSize() || col < 0 || col >= board.getSize() ||
+      board.getCell(row, col) != ' ')
+    return 0;
 
+  CaroBoard testBoard = board;
+  int scoreO = 0;
+  int scoreX = 0;
 
+  testBoard.setCell(row, col, 'O');
+  for (int mode = 1; mode <= 4; ++mode)
+    scoreO += EvaluateLine(testBoard, row, col, mode);
 
-  board.setCell(row, col, 'O');
-  score += EvaluateLine(board, row, col, 1) + EvaluateLine(board, row, col, 2) +
-           EvaluateLine(board, row, col, 3) + EvaluateLine(board, row, col, 4);
+  testBoard.setCell(row, col, 'X');
+  for (int mode = 1; mode <= 4; ++mode)
+    scoreX += EvaluateLine(testBoard, row, col, mode);
 
-  board.setCell(row, col, 'X');
-  score += EvaluateLine(board, row, col, 1) + EvaluateLine(board, row, col, 2) +
-           EvaluateLine(board, row, col, 3) + EvaluateLine(board, row, col, 4);
-
-  board.setCell(row, col, ' ');
-
-  return score;
+  const long long score = static_cast<long long>(scoreO) +
+                          static_cast<long long>(scoreX * 1.5);
+  const long long scoreLimit = static_cast<long long>(WIN_SCORE) - 1;
+  return static_cast<int>(std::max(-scoreLimit, std::min(scoreLimit, score)));
 }

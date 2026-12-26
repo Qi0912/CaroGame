@@ -6,7 +6,7 @@
 #include "Localization.h"
 #include <optional>
 #include <string>
-#include <vector>
+#include "Vector.h"
 #include <iomanip>
 #include <sstream>
 
@@ -18,13 +18,11 @@ struct Button
     string label_key;
 };
 
-// Check if mouse position is inside the button
 bool is_mouse_over(const sf::RectangleShape& shape, sf::Vector2f mouse_pos)
 {
     return shape.getGlobalBounds().contains(mouse_pos);
 }
 
-// Update Letterbox view to maintain 1100x760 aspect ratio
 void update_letterbox_view(sf::RenderWindow& window)
 {
     const float target_width = 1100.f;
@@ -60,7 +58,6 @@ void update_letterbox_view(sf::RenderWindow& window)
     window.setView(view);
 }
 
-// Layout coordinates for the New Game screen
 const sf::FloatRect PVP_RECT({220.f, 205.f}, {300.f, 100.f});
 const sf::FloatRect PVAI_RECT({580.f, 205.f}, {300.f, 100.f});
 const sf::FloatRect EASY_RECT({277.f, 390.f}, {168.f, 54.f});
@@ -69,7 +66,6 @@ const sf::FloatRect HARD_RECT({655.f, 390.f}, {168.f, 54.f});
 const sf::FloatRect START_RECT({335.f, 520.f}, {205.f, 56.f});
 const sf::FloatRect BACK_RECT({560.f, 520.f}, {205.f, 56.f});
 
-// Layout coordinates for Load Game screen
 const float LOAD_SLOT_X = 105.f;
 const float LOAD_SLOT_Y = 145.f;
 const float LOAD_SLOT_W = 890.f;
@@ -77,7 +73,6 @@ const float LOAD_SLOT_H = 39.f;
 const float LOAD_SLOT_GAP = 45.f;
 const sf::FloatRect LOAD_BACK_RECT({430.f, 660.f}, {240.f, 54.f});
 
-// Options screen layout
 const float OPTIONS_SLIDER_X = 340.f;
 const float OPTIONS_SLIDER_Y = 275.f;
 const float OPTIONS_SLIDER_W = 420.f;
@@ -88,7 +83,6 @@ const sf::FloatRect OPTIONS_LANG_VI_RECT({570.f, 440.f}, {210.f, 48.f});
 const sf::FloatRect OPTIONS_BACK_RECT({450.f, 525.f}, {200.f, 50.f});
 const float DEFAULT_MUSIC_VOLUME = 80.0f;
 
-// About screen layout
 const sf::FloatRect ABOUT_BACK_RECT({450.f, 640.f}, {200.f, 54.f});
 
 float volume_from_mouse_x(float mouse_x)
@@ -308,7 +302,7 @@ sf::FloatRect get_load_slot_rect(int slot_number)
 }
 
 const GameUI::SaveSlotInfo* find_save_slot(
-    const vector<GameUI::SaveSlotInfo>& saves,
+    const Vector<GameUI::SaveSlotInfo>& saves,
     int slot_number)
 {
     for (const auto& save : saves)
@@ -341,7 +335,7 @@ sf::String save_mode_label(GameUI::GameMode mode)
 void draw_load_game_screen(
     sf::RenderWindow& window,
     const sf::Font& font,
-    const vector<GameUI::SaveSlotInfo>& saves,
+    const Vector<GameUI::SaveSlotInfo>& saves,
     const sf::String& screen_message)
 {
     const sf::Vector2f mouse_pos = window.mapPixelToCoords(sf::Mouse::getPosition(window));
@@ -428,7 +422,6 @@ void draw_options_screen(
     panel.setOutlineColor(sf::Color(48, 65, 96));
     window.draw(panel);
 
-    // Section 1: Music
     draw_centered_text(
         window, font, Loc::tr("BACKGROUND MUSIC", "NHẠC NỀN"), 21,
         {550.f, 190.f}, sf::Color(55, 222, 255));
@@ -466,7 +459,6 @@ void draw_options_screen(
             : Loc::tr("NO MUSIC FILE", "KHÔNG CÓ TỆP NHẠC"),
         OPTIONS_MUSIC_RECT, mouse_pos, music_enabled, music_available);
 
-    // Section 2: Language
     draw_centered_text(
         window, font, Loc::tr("LANGUAGE / NGÔN NGỮ", "NGÔN NGỮ / LANGUAGE"), 21,
         {550.f, 400.f}, sf::Color(55, 222, 255));
@@ -493,12 +485,10 @@ void draw_about_screen(
 
     window.clear(sf::Color(22, 30, 46));
 
-    // Title
     draw_centered_text(
         window, font, Loc::tr("ABOUT", "GIỚI THIỆU"), 38,
         {550.f, 60.f}, sf::Color(255, 215, 130));
 
-    // Main Card Panel
     const sf::Vector2f panel_pos = {120.f, 105.f};
     const sf::Vector2f panel_size = {860.f, 505.f};
 
@@ -519,9 +509,6 @@ void draw_about_screen(
         window.draw(line);
     };
 
-    // ----------------------------------------------------
-    // Section 1: Project Information / Thông tin đề tài
-    // ----------------------------------------------------
     draw_left_text(
         window, font, Loc::tr("PROJECT INFORMATION", "THÔNG TIN DỰ ÁN"), 17,
         {content_x, 122.f}, sf::Color(55, 222, 255));
@@ -545,9 +532,6 @@ void draw_about_screen(
                 "Sinh viên: Đinh Văn Quốc Đạt (25T_DT1)  &  Trần Văn Quý (25T_KHDL)"),
         13, {content_x, 205.f}, sf::Color(170, 185, 210));
 
-    // ----------------------------------------------------
-    // Section 2: AI Architecture / Kiến trúc & Thuật toán AI
-    // ----------------------------------------------------
     draw_left_text(
         window, font, Loc::tr("AI ARCHITECTURE & ALGORITHM", "KIẾN TRÚC & THUẬT TOÁN AI"), 17,
         {content_x, 245.f}, sf::Color(55, 222, 255));
@@ -577,9 +561,6 @@ void draw_about_screen(
                 "• Quản lý thời gian: Tìm kiếm sâu dần (Iterative Deepening) giới hạn 2.9s"),
         13, {content_x, 352.f}, sf::Color(170, 185, 210));
 
-    // ----------------------------------------------------
-    // Section 3: Rules of Caro / Luật chơi cờ Caro
-    // ----------------------------------------------------
     draw_left_text(
         window, font, Loc::tr("RULES OF CARO", "LUẬT CHƠI CỜ CARO"), 17,
         {content_x, 392.f}, sf::Color(55, 222, 255));
@@ -603,7 +584,6 @@ void draw_about_screen(
                 "• Hòa cờ: Khi đánh kín 225 ô trên bàn cờ mà không có bên nào giành chiến thắng."),
         13, {content_x, 475.f}, sf::Color(170, 185, 210));
 
-    // Back Button
     draw_choice_button(
         window, font, Loc::tr("BACK", "QUAY LẠI"), ABOUT_BACK_RECT, mouse_pos, false);
 
@@ -612,7 +592,6 @@ void draw_about_screen(
 
 int main()
 {
-    // 1. Create window
     sf::RenderWindow window(
         sf::VideoMode({1100u, 760u}),
         "Caro AI - Strategy Game"
@@ -621,7 +600,6 @@ int main()
     window.setFramerateLimit(60);
     update_letterbox_view(window);
 
-    // 2. Load font
     sf::Font font;
     if (!font.openFromFile("assets/fonts/DejaVuSans.ttf"))
     {
@@ -629,21 +607,19 @@ int main()
         return -1;
     }
 
-    // 3. Menu Buttons definitions
     const float button_width = 300.f;
     const float button_height = 58.f;
     const float start_x = 400.f;
     const float start_y = 220.f;
     const float gap = 18.f;
 
-    vector<Button> buttons;
-    vector<string> button_keys = {
-        "NEW_GAME",
-        "LOAD_GAME",
-        "OPTIONS",
-        "ABOUT",
-        "EXIT"
-    };
+    Vector<Button> buttons;
+    Vector<string> button_keys;
+    button_keys.push_back("NEW_GAME");
+    button_keys.push_back("LOAD_GAME");
+    button_keys.push_back("OPTIONS");
+    button_keys.push_back("ABOUT");
+    button_keys.push_back("EXIT");
 
     for (int i = 0; i < static_cast<int>(button_keys.size()); i++)
     {
@@ -661,24 +637,20 @@ int main()
     AppScreen current_screen = AppScreen::Home;
     GameUI::GameMode selected_mode = GameUI::GameMode::PvAI;
     GameUI::Difficulty selected_difficulty = GameUI::Difficulty::Medium;
-    vector<GameUI::SaveSlotInfo> saved_games;
+    Vector<GameUI::SaveSlotInfo> saved_games;
     float music_volume = DEFAULT_MUSIC_VOLUME;
     bool dragging_volume_slider = false;
 
-    // Initialize GameUI (automatically loads settings from setting/settings.txt)
     GameUI::initialize();
     music_volume = GameUI::get_music_volume();
 
-    // 5. Main loop
     while (window.isOpen())
     {
-        // Per-frame game updates (e.g. async AI response, winning line delay)
         if (current_screen == AppScreen::Game)
         {
             GameUI::update();
         }
 
-        // Event processing
         while (const optional event = window.pollEvent())
         {
             if (event->is<sf::Event::Closed>())
@@ -715,7 +687,6 @@ int main()
                 }
             }
 
-            // Mouse button press
             if (const auto* mouse_event = event->getIf<sf::Event::MouseButtonPressed>())
             {
                 if (mouse_event->button == sf::Mouse::Button::Left)
@@ -875,7 +846,6 @@ int main()
             }
         }
 
-        // Screen rendering
         if (current_screen == AppScreen::Game)
         {
             GameUI::draw(window, font);
@@ -912,7 +882,6 @@ int main()
             continue;
         }
 
-        // Render Home screen
         sf::Vector2f mouse_pos = window.mapPixelToCoords(sf::Mouse::getPosition(window));
 
         window.clear(sf::Color(22, 30, 46));

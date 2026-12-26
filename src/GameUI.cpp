@@ -4,18 +4,26 @@
 
 #include "CaroBoard.h"
 #include "AI_Player.h"
+#include "Pair.h"
 #include "Localization.h"
 
 #include <iostream>
 #include <fstream>
 #include <string>
-#include <vector>
 #include <cmath>
-#include <utility>
 #include <filesystem>
 #include <system_error>
 #include <future>
 #include <chrono>
+#include <cstdint>
+#include <iomanip>
+#include <sstream>
+
+// Search-metric functions are implemented in the existing AI_Player.cpp.
+// Keep these declarations here to avoid introducing an additional header.
+void AI_ResetSearchMetrics() noexcept;
+std::uint64_t AI_GetCurrentNodeCount() noexcept;
+double AI_GetLastElapsedMilliseconds() noexcept;
 
 using namespace std;
 
@@ -37,8 +45,15 @@ const unsigned int WINDOW_HEIGHT = 760;
 static CaroBoard caro_board;
 
 // Asynchronous AI calculation
-static std::future<std::pair<int, int>> ai_future;
+static std::future<Pair<int, int>> ai_future;
 static bool ai_thinking = false;
+
+// Last completed AI search metrics. While searching, the UI displays a live
+// elapsed timer and the node count published by AI_Player.cpp.
+static std::chrono::steady_clock::time_point ai_search_started_at{};
+static double last_ai_search_ms = 0.0;
+static std::uint64_t last_ai_nodes = 0;
+static bool has_ai_metrics = false;
 
 // Winning line rendering & delay
 static bool has_winning_line = false;
@@ -97,7 +112,7 @@ struct Move
     char player;
 };
 
-static vector<Move> move_history;
+static Vector<Move> move_history;
 static bool move_history_available = true;
 
 // ======================================================
@@ -217,6 +232,84 @@ static void draw_text(
 )
 {
     draw_text(window, font, to_sf(content), size, position, color);
+}
+
+// ======================================================
+// AI SEARCH METRICS HELPERS
+// ======================================================
+
+static std::string format_node_count(std::uint64_t value)
+{
+    std::string result = std::to_string(value);
+    for (int position = static_cast<int>(result.size()) - 3;
+         position > 0; position -= 3)
+    {
+        result.insert(static_cast<std::size_t>(position), ",");
+    }
+    return result;
+}
+
+static std::string format_ai_elapsed(double milliseconds)
+{
+    std::ostringstream output;
+    output << std::fixed << std::setprecision(2) << milliseconds << " ms";
+    return output.str();
+}
+
+static void draw_ai_metrics(
+    sf::RenderWindow& window,
+    const sf::Font& font,
+    bool is_thinking,
+    bool has_metrics,
+    double elapsed_ms,
+    std::uint64_t node_count
+)
+{
+    // Bottom-right corner, below the existing control panel.
+    constexpr float CARD_X = 800.0f;
+    constexpr float CARD_Y = 654.0f;
+    constexpr float CARD_W = 275.0f;
+    constexpr float CARD_H = 88.0f;
+
+    sf::RectangleShape card({CARD_W, CARD_H});
+    card.setPosition({CARD_X, CARD_Y});
+    card.setFillColor(PANEL_COLOR);
+    card.setOutlineThickness(1.0f);
+    card.setOutlineColor(PANEL_BORDER);
+    window.draw(card);
+
+    draw_text(
+        window, font, Loc::tr("AI SEARCH", "THỐNG KÊ AI"),
+        13, {CARD_X + 14.0f, CARD_Y + 7.0f}, CYAN_COLOR
+    );
+
+    if (is_thinking)
+    {
+        draw_text(
+            window, font, Loc::tr("RUNNING", "ĐANG TÍNH"),
+            11, {CARD_X + 199.0f, CARD_Y + 9.0f}, PURPLE_COLOR
+        );
+    }
+
+    draw_text(
+        window, font, "TIME",
+        12, {CARD_X + 14.0f, CARD_Y + 31.0f}, MUTED_COLOR
+    );
+    draw_text(
+        window, font,
+        has_metrics ? format_ai_elapsed(elapsed_ms) : "--",
+        15, {CARD_X + 83.0f, CARD_Y + 28.0f}, TEXT_COLOR
+    );
+
+    draw_text(
+        window, font, "NODES",
+        12, {CARD_X + 14.0f, CARD_Y + 57.0f}, MUTED_COLOR
+    );
+    draw_text(
+        window, font,
+        has_metrics ? format_node_count(node_count) : "--",
+        15, {CARD_X + 83.0f, CARD_Y + 54.0f}, TEXT_COLOR
+    );
 }
 
 // ======================================================
@@ -841,7 +934,7 @@ static bool load_game_from_file(const string& filename)
         return false;
     }
 
-    vector<Move> loaded_history;
+    Vector<Move> loaded_history;
     bool history_is_available = true;
 
     if (is_v2 || is_v3)
@@ -936,10 +1029,13 @@ static bool load_game_from_file(const string& filename)
     }
 
     ai_thinking = false;
+    last_ai_search_ms = 0.0;
+    last_ai_nodes = 0;
+    has_ai_metrics = false;
     has_winning_line = false;
     win_show_dialog = false;
     final_elapsed_seconds = 0;
-    move_history = std::move(loaded_history);
+    move_history = loaded_history;
     move_history_available = history_is_available;
     current_game_mode = static_cast<GameUI::GameMode>(loaded_mode);
     current_difficulty = static_cast<GameUI::Difficulty>(loaded_difficulty);
@@ -1012,6 +1108,9 @@ static void undo_move()
 static void reset_game()
 {
     ai_thinking = false;
+    last_ai_search_ms = 0.0;
+    last_ai_nodes = 0;
+    has_ai_metrics = false;
     caro_board.resetBoard();
     move_history.clear();
     move_history_available = true;
@@ -1208,6 +1307,12 @@ static void handle_game_click(
         }
 
         CaroBoard board_snapshot = caro_board;
+        AI_ResetSearchMetrics();
+        last_ai_search_ms = 0.0;
+        last_ai_nodes = 0;
+        has_ai_metrics = true;
+        ai_search_started_at = std::chrono::steady_clock::now();
+
         ai_future = std::async(std::launch::async, [board_snapshot, depth]() mutable {
             AI_Player worker_ai;
             worker_ai.setMaxDepth(depth);
@@ -1649,9 +1754,9 @@ bool GameUI::load_game(int slot_number)
     return load_game_from_file(filename_for_loading_slot(slot_number));
 }
 
-std::vector<GameUI::SaveSlotInfo> GameUI::list_saved_games()
+Vector<GameUI::SaveSlotInfo> GameUI::list_saved_games()
 {
-    std::vector<SaveSlotInfo> saves;
+    Vector<SaveSlotInfo> saves;
     for (int slot = 1; slot <= 10; ++slot)
     {
         if (!slot_exists(slot))
@@ -1814,7 +1919,10 @@ void GameUI::update()
     {
         if (ai_future.wait_for(std::chrono::milliseconds(0)) == std::future_status::ready)
         {
-            std::pair<int, int> ai_move = ai_future.get();
+            Pair<int, int> ai_move = ai_future.get();
+            last_ai_search_ms = AI_GetLastElapsedMilliseconds();
+            last_ai_nodes = AI_GetCurrentNodeCount();
+            has_ai_metrics = true;
             ai_thinking = false;
 
             if (ai_move.first >= 0 && ai_move.first < BOARD_SIZE &&
@@ -2016,6 +2124,28 @@ void GameUI::draw(sf::RenderWindow& window, const sf::Font& font)
         elapsed_seconds,
         music_on
     );
+
+    if (current_game_mode == GameMode::PvAI)
+    {
+        double displayed_ai_ms = last_ai_search_ms;
+        std::uint64_t displayed_ai_nodes = last_ai_nodes;
+
+        if (ai_thinking)
+        {
+            displayed_ai_ms = std::chrono::duration<double, std::milli>(
+                std::chrono::steady_clock::now() - ai_search_started_at).count();
+            displayed_ai_nodes = AI_GetCurrentNodeCount();
+        }
+
+        draw_ai_metrics(
+            window,
+            font,
+            ai_thinking,
+            has_ai_metrics,
+            displayed_ai_ms,
+            displayed_ai_nodes
+        );
+    }
 
     // Modals
     if (show_save_dialog)

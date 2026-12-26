@@ -307,13 +307,13 @@ bool CaroBoard::GetWinningLine(int row, int col, int& r1, int& c1, int& r2, int&
   return false;
 }
 
-vector<pair<int, int>> CaroBoard::GetCandidateMove() const {
-  vector<pair<int, int>> listMove;
+Vector<Pair<int, int>> CaroBoard::GetCandidateMove() const {
+  Vector<Pair<int, int>> listMove;
 
   for (int i = 0; i < this->SIZE; i++) {
     for (int j = 0; j < this->SIZE; j++) {
       int cnt = 0;
-      pair<int, int> move;
+      Pair<int, int> move;
 
       if (this->board[i][j] == ' ') {
         if (i - 1 >= 0 && this->board[i - 1][j] != ' ')

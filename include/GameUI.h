@@ -3,7 +3,7 @@
 #include <SFML/Graphics.hpp>
 #include "Localization.h"
 #include <string>
-#include <vector>
+#include "Vector.h"
 
 class GameUI
 {
@@ -31,7 +31,7 @@ public:
     static bool load_game(int slot_number);
 
     // List the available saved games, ordered by slot number.
-    static std::vector<SaveSlotInfo> list_saved_games();
+    static Vector<SaveSlotInfo> list_saved_games();
 
     // Read the current board status message for menu error feedback.
     static std::string get_status_message();
